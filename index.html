@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Digital IC Trainer Kit</title>
+<meta name="claude:search" content="A full-screen landscape digital IC trainer kit simulator styled like a green PCB lab trainer. Five ZIF sockets for 74LS gates, multiplexers, decoders, priority encoder, JK flip-flops and a decade counter, with real pin numbering. 20 toggles, 20 LEDs, two 7-segment displays, variable clock with slow and single-step, pulser, pulse-detecting logic probe, 4-channel logic analyser, net tracing, short-circuit warnings, undo/redo, zoom and pan, autosave and export/import.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#d9b57c}
+#app{position:fixed;inset:0;overflow:hidden;background:#d9b57c;touch-action:none}
+#board{position:absolute;left:50%;top:50%;width:1170px;transform-origin:50% 50%;display:flex;flex-direction:column;gap:8px;background:#1b6b3c linear-gradient(135deg,#1f7843,#175c34);border:10px solid #c79f63;border-radius:12px;padding:10px;color:#f2f6ea;font-family:system-ui,sans-serif;font-size:13px;box-shadow:0 4px 18px #0007}
+#wires{position:absolute;left:0;top:0;z-index:5;pointer-events:none}
+#wires path{fill:none;stroke-linecap:round;pointer-events:none}
+#wires path.wh{stroke:transparent;stroke-width:20;pointer-events:stroke;cursor:pointer}
+.rowf{display:flex}.top{display:flex;gap:8px}
+.sec{border:1.5px solid #e9f0e0;border-radius:3px;padding:6px}
+.sec>.t{font-size:9px;font-weight:700;letter-spacing:.08em;text-align:center;margin-bottom:5px}
+.lab,.pn,.cell>span,.sec>.t,.ut,.rail>span,.led,.lcd,.lamp{position:relative;z-index:7;pointer-events:none}
+.jack{width:22px;height:22px;border-radius:50%;border:0;padding:0;cursor:pointer;display:block;flex:none;position:relative;z-index:6;background:radial-gradient(circle closest-side,#050505 0 28%,#d8dce1 32% 54%,#7b8088 58% 78%,transparent 80%),var(--rb,transparent)}
+.jack::before{content:"";position:absolute;inset:-2px;border-radius:50%}
+.jack.vcc{background:radial-gradient(circle closest-side,#050505 0 28%,#ff5a4d 32% 60%,#8e1f18 64% 78%,transparent 80%),var(--rb,transparent)}
+.jack.gnd{background:radial-gradient(circle closest-side,#050505 0 28%,#6f8db5 32% 60%,#27364d 64% 78%,transparent 80%),var(--rb,transparent)}
+.jack.sel{box-shadow:0 0 0 3px #ffb21c}.jack.hl{box-shadow:0 0 0 3px #fff,0 0 12px 5px #fffa}
+.jack.dead{opacity:.3;cursor:not-allowed}
+.cell{display:flex;flex-direction:column;align-items:center;gap:3px;width:34px;font-size:8px;font-weight:700}
+.ledc{gap:10px}.inc{gap:6px}
+.led{width:16px;height:16px;border-radius:50%;background:#5e1010;border:2px solid #f2f2f2}
+.led.on{background:#ff4a3d;box-shadow:0 0 10px 4px #ff4a3dcc}
+.lamp{display:inline-block;width:11px;height:11px;border-radius:50%;background:#5e1010;border:1.5px solid #f2f2f2}
+.lamp.on{background:#ff4a3d;box-shadow:0 0 8px 3px #ff4a3daa}
+.lamp.h{background:#0f4a22}.lamp.h.on{background:#3ee27a;box-shadow:0 0 8px 3px #3ee27aaa}
+.lamp.lo{background:#4a3a0f}.lamp.lo.on{background:#ffc233;box-shadow:0 0 8px 3px #ffc233aa}
+.lamp.pu{background:#1b2f55}.lamp.pu.on{background:#6aa8ff;box-shadow:0 0 8px 3px #6aa8ffaa}
+.rocker{position:relative;z-index:6;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;background:#111;color:#fff;border:2px solid #888;border-radius:6px;padding:12px 6px;cursor:pointer;font-weight:700;font-size:12px}
+.rocker.on{border-color:#4ade80}.rocker.on .lamp{background:#ff4a3d;box-shadow:0 0 8px 3px #ff4a3daa}
+.lcd{background:#050505;border:2px solid #777;border-radius:4px;padding:5px;display:inline-block}
+.lcd svg{display:block;width:34px;height:54px}.seg{fill:#2a0d0d}.seg.on{fill:#ff3b30}
+.unit{width:170px;background:#0003;border:1.5px solid #e9f0e0;border-radius:4px;padding:4px}
+.unit select{width:100%;font-size:11px;margin:2px 0;position:relative;z-index:6}
+.ut{font-size:10px;font-weight:700;text-align:center}
+.rail{display:flex;align-items:center;gap:3px;font-size:8px;font-weight:700;justify-content:center;margin:3px 0}
+.prow{display:flex;align-items:center;height:26px;font-size:8px}
+.pn{width:12px;text-align:center;opacity:.9}
+.lab{width:31px;overflow:hidden;white-space:nowrap;font-weight:600}.lab.l{text-align:right;padding-right:3px}.lab.r{padding-left:3px}
+.gap{width:26px;height:26px;background:#28a0b5;border-left:2px solid #14637a;border-right:2px solid #14637a}
+.gap.chip{background:#15171c}.gap.p1::after{content:"";display:block;width:6px;height:6px;border-radius:50%;background:#999;margin:3px}
+.tg{width:20px;height:34px;border:0;border-radius:6px;background:#2f333a;position:relative;z-index:6;cursor:pointer;padding:0}
+.tg::after{content:"";position:absolute;left:6px;top:14px;width:8px;height:18px;border-radius:4px;background:linear-gradient(90deg,#8d939c,#f1f3f5,#8d939c)}
+.tg.on::after{top:2px}
+#click{position:relative;z-index:6;width:46px;height:46px;border-radius:50%;border:3px solid #ddd;background:radial-gradient(circle at 35% 30%,#ff6b5f,#c0170c);cursor:pointer;touch-action:none}
+#click:active{filter:brightness(.8)}
+input[type=range]{width:100%;position:relative;z-index:6}
+.pbtn{position:relative;z-index:6;background:#0005;color:#fff;border:1px solid #fff9;border-radius:6px;padding:6px 10px;cursor:pointer;font-size:12px}
+.pbtn.on{background:#2a8a4a}
+#msg{font-size:11px;min-height:15px}#net{font-size:11px;color:#9fe;min-height:14px}#warn{font-size:11px;color:#ffc04d;white-space:pre-line}
+#dlg{display:none;position:absolute;left:130px;top:60px;width:760px;z-index:30;background:#0c2415;border:2px solid #e9f0e0;border-radius:8px;padding:12px;font-size:12px;line-height:1.45}
+#dlg textarea{width:100%;height:100px;background:#07140c;color:#cfe;border:1px solid #6a8;font:11px monospace}
+</style></head><body>
+<div id="app"><div id="board"></div></div>
+<script>
+const el=(t,c,p,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;if(p)p.appendChild(e);return e};
+const $=id=>document.getElementById(id);
+let power=false,wires=[],sel=null,tog=Array(20).fill(0),clkv=0,clkp=0,netVal={},par={},S=1,Z=1,PX=0,PY=0;
+let selW=-1,moveEnd=null,traceMode=false,hlRoot=null,wireSeq=0,U=[],R=[],single=false,slow=false;
+const jacks={},vccIds=[],gndIds=[],sels=[],tgs=[];
+const colorFor=n=>`hsl(${Math.round((n*137.508)%360)},78%,${n%2?58:50}%)`;
+function jack(id,parent,cls){const j=el('button','jack '+(cls||''),parent);j.dataset.id=id;j.onclick=()=>pick(id);jacks[id]=j;return j}
+function find(x){if(par[x]===undefined||par[x]===x)return x;return par[x]=find(par[x])}
+function rebuild(){par={};wires.forEach(w=>{const a=find(w[0]),b=find(w[1]);if(a!==b)par[a]=b})}
+const say=t=>{$('msg').textContent=t};
+function describe(id){let m;
+ if(m=id.match(/^U(\d)_(\d+)$/)){const s=+m[1],k=+m[2],d=slots[s].def,r=k<=10?k-1:20-k;if(!d)return`U${s+1} socket pin ${k}`;if(r>=d.n/2)return`U${s+1} unused socket pin ${k}`;const p=k<=10?k:d.n-r;return`U${s+1} pin ${p} (${d.names[p-1]})`}
+ if(m=id.match(/^T(\d+)$/))return`Input IP${+m[1]+1} (switch S${+m[1]+1})`;
+ if(m=id.match(/^L(\d+)$/))return`LED L${+m[1]+1}`;
+ if(m=id.match(/^D(\d)_(\d)$/))return`Display ${'AB'[m[1]]} input ${'AB'[m[1]]}${m[2]}`;
+ if(m=id.match(/^([VG])(\d)([tb])\d$/))return`U${+m[2]+1} ${m[1]=='V'?'VCC':'GND'} rail (${m[3]=='t'?'top':'bottom'})`;
+ if(m=id.match(/^CH(\d)$/))return`Analyser channel ${+m[1]+1}`;
+ return{CLKV:'Variable clock output',CLKP:'Pulser output',PROBE:'Logic probe tip'}[id]||id}
+function relabel(){Object.keys(jacks).forEach(id=>{const j=jacks[id],n=wires.filter(w=>w[0]===id||w[1]===id).length,t=describe(id);j.setAttribute('aria-label',t+(n?`, ${n} wire(s) plugged in`:''));j.title=t+(n?` - ${n} wire(s)`:'')})}
+function pick(id){
+ if(jacks[id].classList.contains('dead')){say('That pin is not part of the loaded IC, so it cannot take a wire.');return}
+ if(traceMode){hlRoot=find(id);selW=-1;say('Tracing the net of: '+describe(id));draw();render();return}
+ if(moveEnd!==null&&selW>=0){const w=wires[selW];if(id===w[1-moveEnd]){say('Both ends cannot be the same jack.');return}hist();w[moveEnd]=id;moveEnd=null;rebuild();say('Wire end moved to '+describe(id));commit();return}
+ if(!sel){sel=id;say('Wire started at '+describe(id)+'. Tap the other end.')}
+ else if(sel===id){sel=null;say('Cancelled.')}
+ else if(wires.some(w=>(w[0]===sel&&w[1]===id)||(w[0]===id&&w[1]===sel))){sel=null;say('Those two jacks are already joined by a wire.')}
+ else{hist();wires.push([sel,id,colorFor(wireSeq++)]);sel=null;rebuild();say('Wire added: '+wires.length+' total.');commit();return}
+ draw()}
+// ---------- IC definitions (74LS pinouts) ----------
+const mk=(n,v,g,m)=>{const a=Array(n).fill('NC');a[v-1]='VCC';a[g-1]='GND';for(const p in m)a[p-1]=m[p];return a};
+function gate(lay,f){const m={};lay.forEach((g,k)=>{m[g[0]]=(k+1)+'A';if(g.length==3){m[g[1]]=(k+1)+'B';m[g[2]]=(k+1)+'Y'}else m[g[1]]=(k+1)+'Y'});
+ return{n:14,vcc:14,gnd:7,names:mk(14,14,7,m),init:()=>({}),comb:(ic,rd)=>{const o={};lay.forEach(g=>{o[g[g.length-1]]=+!!(g.length==3?f(rd(g[0]),rd(g[1])):f(rd(g[0])))});return o}}}
+const L00=[[1,2,3],[4,5,6],[9,10,8],[12,13,11]],L02=[[2,3,1],[5,6,4],[8,9,10],[11,12,13]],L04=[[1,2],[3,4],[5,6],[9,8],[11,10],[13,12]];
+function gateM(lay,f){const m={};lay.forEach((g,k)=>{g.slice(0,-1).forEach((p,j)=>m[p]=(k+1)+'ABCD'[j]);m[g[g.length-1]]=(k+1)+'Y'});
+ return{n:14,vcc:14,gnd:7,names:mk(14,14,7,m),init:()=>({}),comb:(ic,rd)=>{const o={};lay.forEach(g=>{o[g[g.length-1]]=+!!f(g.slice(0,-1).map(rd))});return o}}}
+const L10=[[1,2,13,12],[3,4,5,6],[9,10,11,8]],L20=[[1,2,4,5,6],[9,10,12,13,8]];
+const DEFS={
+ '7400':{t:'74LS00 Quad NAND',d:gate(L00,(a,b)=>!(a&&b))},
+ '7402':{t:'74LS02 Quad NOR',d:gate(L02,(a,b)=>!(a||b))},
+ '7404':{t:'74LS04 Hex NOT',d:gate(L04,a=>!a)},
+ '7408':{t:'74LS08 Quad AND',d:gate(L00,(a,b)=>a&&b)},
+ '7432':{t:'74LS32 Quad OR',d:gate(L00,(a,b)=>a||b)},
+ '7486':{t:'74LS86 Quad XOR',d:gate(L00,(a,b)=>a^b)},
+ '7410':{t:'74LS10 Triple 3-in NAND',d:gateM(L10,a=>!a.every(Boolean))},
+ '7411':{t:'74LS11 Triple 3-in AND',d:gateM(L10,a=>a.every(Boolean))},
+ '7427':{t:'74LS27 Triple 3-in NOR',d:gateM(L10,a=>!a.some(Boolean))},
+ '7420':{t:'74LS20 Dual 4-in NAND',d:gateM(L20,a=>!a.every(Boolean))},
+ '74148':{t:'74LS148 8:3 Priority Encoder',d:{n:16,vcc:16,gnd:8,init:()=>({}),
+  names:mk(16,16,8,{1:'/4',2:'/5',3:'/6',4:'/7',5:'/EI',6:'/A2',7:'/A1',9:'/A0',10:'/0',11:'/1',12:'/2',13:'/3',14:'/GS',15:'/EO'}),
+  comb:(ic,rd)=>{const I=[10,11,12,13,1,2,3,4];if(rd(5))return{6:1,7:1,9:1,14:1,15:1};let h=-1;for(let i=7;i>=0;i--)if(!rd(I[i])){h=i;break}
+   if(h<0)return{6:1,7:1,9:1,14:1,15:0};const a=7-h;return{6:(a>>2)&1,7:(a>>1)&1,9:a&1,14:0,15:1}}}},
+ '74151':{t:'74LS151 8:1 Mux',d:{n:16,vcc:16,gnd:8,init:()=>({}),
+  names:mk(16,16,8,{1:'D3',2:'D2',3:'D1',4:'D0',5:'Y',6:'/Y',7:'/G',9:'C',10:'B',11:'A',12:'D7',13:'D6',14:'D5',15:'D4'}),
+  comb:(ic,rd)=>{const s=rd(11)+2*rd(10)+4*rd(9),D=[4,3,2,1,15,14,13,12],y=rd(7)?0:rd(D[s]);return{5:y,6:+!y}}}},
+ '74153':{t:'74LS153 Dual 4:1 Mux',d:{n:16,vcc:16,gnd:8,init:()=>({}),
+  names:mk(16,16,8,{1:'/1G',2:'B',3:'1C3',4:'1C2',5:'1C1',6:'1C0',7:'1Y',9:'2Y',10:'2C0',11:'2C1',12:'2C2',13:'2C3',14:'A',15:'/2G'}),
+  comb:(ic,rd)=>{const s=rd(14)+2*rd(2);return{7:rd(1)?0:rd([6,5,4,3][s]),9:rd(15)?0:rd([10,11,12,13][s])}}}},
+ '74138':{t:'74LS138 3:8 Demux',d:{n:16,vcc:16,gnd:8,init:()=>({}),
+  names:mk(16,16,8,{1:'A',2:'B',3:'C',4:'/G2A',5:'/G2B',6:'G1',7:'Y7',9:'Y6',10:'Y5',11:'Y4',12:'Y3',13:'Y2',14:'Y1',15:'Y0'}),
+  comb:(ic,rd)=>{const s=rd(1)+2*rd(2)+4*rd(3),en=rd(6)&&!rd(4)&&!rd(5),o={};[15,14,13,12,11,10,9,7].forEach((p,i)=>o[p]=(en&&s==i)?0:1);return o}}},
+ '74139':{t:'74LS139 Dual 2:4 Demux',d:{n:16,vcc:16,gnd:8,init:()=>({}),
+  names:mk(16,16,8,{1:'/1G',2:'1A',3:'1B',4:'1Y0',5:'1Y1',6:'1Y2',7:'1Y3',9:'2Y3',10:'2Y2',11:'2Y1',12:'2Y0',13:'2B',14:'2A',15:'/2G'}),
+  comb:(ic,rd)=>{const o={},a=rd(2)+2*rd(3),b=rd(14)+2*rd(13);for(let i=0;i<4;i++){o[4+i]=(!rd(1)&&a==i)?0:1;o[12-i]=(!rd(15)&&b==i)?0:1}return o}}},
+ '7476':{t:'74LS76 Dual MS JK FF',d:{n:16,vcc:5,gnd:13,init:()=>[{q:0,b:0},{q:0,b:0}],
+  names:mk(16,5,13,{1:'1CK',2:'/1PR',3:'/1CL',4:'1J',6:'2CK',7:'/2PR',8:'/2CL',9:'2J',10:'/2Q',11:'2Q',12:'2K',14:'/1Q',15:'1Q',16:'1K'}),
+  comb:(ic,rd)=>{const o={};[[2,3,15,14],[7,8,11,10]].forEach(([pr,cl,q,qb],i)=>{const f=ic.st[i],lp=!rd(pr),lc=!rd(cl);
+    if(lp&&lc){f.b=1;o[q]=1;o[qb]=1}
+    else{if(f.b){f.b=0;f.q=lp?1:lc?0:1;if(!lp&&!lc)f.ind=1}else if(lp)f.q=1;else if(lc)f.q=0;o[q]=f.q;o[qb]=1-f.q}});return o},
+  edge:(ic,rd)=>{let ch=0;[[1,2,3,4,16],[6,7,8,9,12]].forEach(([c,p,r,j,k],i)=>{const v=rd(c),l=ic.last[i];ic.last[i]=v;
+    if(l===1&&v===0&&rd(p)&&rd(r)){const J=rd(j),K=rd(k),f=ic.st[i],q=f.q;f.q=J&&K?1-q:J?1:K?0:q;f.ind=0;if(f.q!==q)ch=1}});return ch}}},
+ '7490':{t:'74LS90 Decade Counter',d:{n:14,vcc:5,gnd:10,init:()=>({a:0,b:0}),
+  names:mk(14,5,10,{1:'CKB',2:'R0(1)',3:'R0(2)',6:'R9(1)',7:'R9(2)',8:'QC',9:'QB',11:'QD',12:'QA',14:'CKA'}),
+  comb:(ic,rd)=>{const s=ic.st;if(rd(6)&&rd(7)){s.a=1;s.b=4}else if(rd(2)&&rd(3)){s.a=0;s.b=0}return{12:s.a,9:s.b&1,8:(s.b>>1)&1,11:s.b>>2}},
+  edge:(ic,rd)=>{let ch=0;const s=ic.st,rst=(rd(6)&&rd(7))||(rd(2)&&rd(3));
+    [14,1].forEach((c,i)=>{const v=rd(c),l=ic.last[i];ic.last[i]=v;if(l===1&&v===0&&!rst){if(i==0)s.a^=1;else s.b=(s.b+1)%5;ch=1}});return ch}}}
+};
+// ---------- board layout (landscape, 5 sockets) ----------
+const board=$('board');
+const sec=(p,title)=>{const s=el('div','sec',p);if(title)el('div','t',s,title);return s};
+const NS=5,slots=Array.from({length:NS},()=>({def:null,key:'',out:{}})),ref=[],hdr=[];
+const pid=(s,p)=>{const n=slots[s].def.n,h=n/2;return `U${s}_${p<=h?p:20-(n-p)}`};
+const rowA=el('div','top',board);
+const ps=sec(rowA,'POWER');ps.style.width='100px';ps.style.order='2';
+el('button','rocker',ps,'<span class="lamp"></span><span id="pwt">OFF</span>').id='pw';
+const ss=sec(rowA,'7 SEGMENT DISPLAY SECTION');ss.style.width='310px';ss.style.order='1';
+const sr=el('div','rowf',ss);sr.style.justifyContent='space-around';
+const segR=[[8,2,24,5],[33,8,5,22],[33,34,5,22],[8,57,24,5],[2,34,5,22],[2,8,5,22],[8,29.5,24,5]];
+for(let k=0;k<2;k++){const g=el('div','',sr);g.style.textAlign='center';
+ el('div','lcd',g,'<svg viewBox="0 0 40 64">'+segR.map((r,i)=>`<rect class="seg" id="s${k}_${i}" x="${r[0]}" y="${r[1]}" width="${r[2]}" height="${r[3]}" rx="2"/>`).join('')+'</svg>');
+ const jr=el('div','rowf',g);jr.style.marginTop='8px';
+ for(let b=3;b>=0;b--){const c=el('div','cell',jr);el('span','',c,(k?'B':'A')+b);jack(`D${k}_${b}`,c)}}
+const os=sec(rowA,'OUTPUT SECTION');os.style.flex='1';os.style.order='0';const orow=el('div','rowf',os);
+for(let n=20;n>=1;n--){const c=el('div','cell ledc',orow);el('div','led',c).id='led'+(n-1);jack('L'+(n-1),c);el('span','',c,'L'+n)}
+const rowB=el('div','top',board);
+const ug=el('div','rowf',rowB);ug.style.gap='8px';
+for(let s=0;s<NS;s++){
+ const u=el('div','unit',ug);hdr[s]=el('div','ut',u,'U'+(s+1));
+ const sl=el('select','',u,'<option value="">(empty socket)</option>'+Object.entries(DEFS).map(([k,v])=>`<option value="${k}">${v.t}</option>`).join(''));sels[s]=sl;
+ sl.setAttribute('aria-label','IC in socket U'+(s+1));
+ const rail=pos=>{const r=el('div','rail',u);el('span','',r,'VCC');
+  for(let i=0;i<2;i++){const id=`V${s}${pos}${i}`;vccIds.push(id);jack(id,r,'vcc')}
+  el('span','',r,'GND');for(let i=0;i<2;i++){const id=`G${s}${pos}${i}`;gndIds.push(id);jack(id,r,'gnd')}};
+ rail('t');ref[s]=[];
+ for(let r=0;r<10;r++){const row=el('div','prow',u);const pl=el('span','pn',row,r+1);const jl=jack(`U${s}_${r+1}`,row);
+  const ll=el('span','lab l',row),gp=el('span','gap',row),lr=el('span','lab r',row);const jr=jack(`U${s}_${20-r}`,row);const pr=el('span','pn',row,20-r);ref[s].push({jl,jr,ll,lr,gp,pl,pr})}
+ rail('b');
+ sl.onchange=()=>{hist();load(s,sl.value);commit()};
+}
+// real pin numbering: left 1..n/2 downwards, then n/2+1 beside the last left pin, rising to n at the top right
+function load(s,key,quiet){const d=key?DEFS[key].d:null;slots[s]={def:d,key:key||'',st:d?d.init():null,last:[],powered:false,out:{},oj:''};
+ hdr[s].textContent='U'+(s+1)+(key?' \u00b7 '+DEFS[key].t.split(' ')[0]:'');
+ const n=d?d.n:0,h=n/2,dead=new Set();
+ for(let r=0;r<10;r++){const f=ref[s][r],live=d&&r<h;
+  f.ll.textContent=live?d.names[r]:'';f.lr.textContent=live?d.names[n-r-1]:'';
+  f.pl.textContent=(!d||live)?r+1:'';f.pr.textContent=live?n-r:(d?'':20-r);
+  f.gp.className='gap'+(live?' chip':'')+(live&&r==0?' p1':'');
+  f.jl.classList.toggle('dead',!!d&&!live);f.jr.classList.toggle('dead',!!d&&!live);
+  if(d&&!live){dead.add(`U${s}_${r+1}`);dead.add(`U${s}_${20-r}`)}}
+ if(dead.size){const b=wires.length;wires=wires.filter(w=>!dead.has(w[0])&&!dead.has(w[1]));if(wires.length!==b){rebuild();selW=-1;if(!quiet)say((b-wires.length)+' wire(s) removed: those pins do not exist on this IC.')}}}
+for(let s=0;s<NS;s++)load(s,'',true);
+const rc=el('div','',rowB);rc.style.cssText='flex:1;display:flex;flex-direction:column;gap:8px';
+const cs=sec(rc,'CLOCK SECTION');cs.style.flex='1';
+const cr=el('div','rowf',cs);cr.style.alignItems='center';cr.style.gap='8px';
+const cc=el('div','cell',cr);cc.style.width='44px';jack('CLKV',cc);el('span','',cc,'CLK OUT');
+el('div','',cr,'<div style="font-size:10px;font-weight:700;margin-bottom:4px">FREQ: <span id="fr">stopped</span> <span class="lamp" id="clamp"></span></div><input type="range" id="sl" min="0" max="100" value="0" aria-label="Clock frequency">').style.flex='1';
+const cb=el('div','rowf',cs,'<button class="pbtn" id="slow">Slow x0.1</button><button class="pbtn" id="ssm">Single-step</button><button class="pbtn" id="stp">Step</button>');cb.style.cssText='gap:4px;margin-top:5px;flex-wrap:wrap';
+const pr=sec(rc,'LOGIC PROBE');pr.style.flex='1';
+const prr=el('div','rowf',pr);prr.style.alignItems='center';prr.style.justifyContent='space-around';
+const pc=el('div','cell',prr);jack('PROBE',pc);el('span','',pc,'PROBE');
+el('div','cell',prr,'<span class="lamp h" id="ph"></span>H');el('div','cell',prr,'<span class="lamp lo" id="pl"></span>L');
+const pq=el('div','cell',prr,'<span class="lamp pu" id="pp"></span>PULSE <b id="pc">0</b>');pq.style.cssText='width:44px;cursor:pointer;pointer-events:auto';pq.title='Tap to reset the pulse count';pq.onclick=()=>{pcount=0;render()};
+const pu=sec(rc,'PULSER');pu.style.flex='1';
+const pur=el('div','rowf',pu);pur.style.alignItems='center';pur.style.justifyContent='space-around';
+const puc=el('div','cell',pur);jack('CLKP',puc);el('span','',puc,'OUT');
+el('button','',pur).id='click';
+const rowC=el('div','top',board);
+const ins=sec(rowC,'INPUT SECTION');ins.style.width='697px';const irow=el('div','rowf',ins);
+for(let n=20;n>=1;n--){const i=n-1,c=el('div','cell inc',irow);el('span','',c,'IP'+n);jack('T'+i,c);
+ const t=el('button','tg',c);t.setAttribute('aria-label','Switch S'+n);tgs[i]=t;t.onclick=()=>{tog[i]^=1;t.classList.toggle('on',!!tog[i]);step();save()};el('span','',c,'S'+n)}
+const an=sec(rowC,'LOGIC ANALYSER (x = simulation events, tap graph to clear)');an.style.flex='1';
+const ar=el('div','rowf',an);ar.style.gap='6px';
+const ac=el('div','',ar);for(let i=0;i<4;i++){const c=el('div','',ac);c.style.cssText='height:22px;display:flex;align-items:center;gap:4px;font-size:8px;font-weight:700';el('span','',c,'CH'+(i+1));jack('CH'+i,c)}
+const cv=el('canvas','',ar);cv.width=370;cv.height=88;cv.style.cssText='width:370px;height:88px;background:#07140c;border-radius:3px;position:relative;z-index:6';
+const rowD=el('div','top',board);
+const cd=sec(rowD,'');cd.style.flex='1';
+const bt=el('div','rowf',cd);bt.style.cssText='flex-wrap:wrap;gap:5px';
+[['undo','Undo'],['redo','Redo'],['clr','Clear wires'],['trace','Trace net'],['zout','Zoom -'],['zin','Zoom +'],['fit','Fit'],['rotb','Rotate'],['savb','Save / Load'],['helpb','Help']].forEach(([id,t])=>{el('button','pbtn',bt,t).id=id});
+const wt=el('div','rowf',cd);wt.id='wt';wt.style.cssText='display:none;flex-wrap:wrap;gap:5px;margin-top:6px;align-items:center';
+el('span','',wt,'Selected wire:');[['wdel','Delete'],['wcol','Recolour'],['wma','Move end A'],['wmb','Move end B']].forEach(([id,t])=>{el('button','pbtn',wt,t).id=id});
+const inf=sec(rowD,'');inf.style.width='420px';
+el('div','',inf,'Tap a jack, then another, to plug in a wire. Any number of wires can share a jack.').id='msg';el('div','',inf).id='net';el('div','',inf).id='warn';
+const dlg=el('div','',board);dlg.id='dlg';
+// ---------- simulation ----------
+const rd=(s,p)=>{const v=netVal[find(pid(s,p))];return v===undefined?1:v};
+let cl={},warns=[],short=false,ok=true;
+function build(on,withIc){const d={};cl={};
+ const put=(id,v)=>{const r=find(id);if(d[r]===undefined)d[r]=v;else if(d[r]!==v){cl[r]=1;d[r]=0}};
+ if(on){vccIds.forEach(i=>put(i,1));gndIds.forEach(i=>put(i,0));tog.forEach((v,i)=>put('T'+i,v));put('CLKV',clkv);put('CLKP',clkp)}
+ if(withIc)slots.forEach((ic,s)=>{if(ic.def)for(const p in ic.out)put(pid(s,+p),ic.out[p])});
+ return d}
+function settle(){
+ short=power&&vccIds.some(v=>gndIds.some(g=>find(v)===find(g)));
+ const on=power&&!short,src=build(on,false);
+ slots.forEach((ic,s)=>{ic.powered=!!ic.def&&on&&src[find(pid(s,ic.def.vcc))]===1&&src[find(pid(s,ic.def.gnd))]===0;if(!ic.powered){ic.out={};ic.oj=''}});
+ netVal=build(on,true);ok=false;
+ for(let it=0;it<40;it++){let ch=false;
+  slots.forEach((ic,s)=>{if(!ic.def||!ic.powered)return;const o=ic.def.comb(ic,p=>rd(s,p)),a=JSON.stringify(o);
+   if(a!==ic.oj){ic.oj=a;ic.out=o;ch=true;netVal=build(on,true)}});
+  if(!ch){ok=true;break}}
+ warns=[];
+ if(short)warns.push('Short circuit: VCC is joined to GND, so power is cut. Remove that wire.');
+ else if(power){const n=Object.keys(cl).length;if(n)warns.push('Output clash: '+n+' net(s) driven HIGH and LOW at once (shown as LOW).');
+  slots.forEach((ic,s)=>{if(!ic.def)return;const nm=DEFS[ic.key].t.split(' ')[0];
+   if(!ic.powered)warns.push(`U${s+1} (${nm}) has no power: wire VCC to pin ${ic.def.vcc} and GND to pin ${ic.def.gnd}.`);
+   if(Array.isArray(ic.st)&&ic.st.some(f=>f.ind))warns.push(`U${s+1} (${nm}): PRE and CLR were released together. A real chip is indeterminate here (sim sets Q=1).`)});
+  if(!ok)warns.push('Unstable circuit: outputs still changing after 40 passes (oscillator or race). Values shown are mid-change.')}}
+function edges(){let ch=0;slots.forEach((ic,s)=>{if(!ic.def||!ic.def.edge)return;if(!ic.powered){ic.last=[];return}ch|=ic.def.edge(ic,p=>rd(s,p))});return ch}
+function step(){let n=0,c;do{settle();c=edges()}while(c&&n++<12);render();sample()}
+const wired=()=>{const s=new Set();wires.forEach(w=>{s.add(w[0]);s.add(w[1])});return s};
+const HEX=['1111110','0110000','1101101','1111001','0110011','1011011','1011111','1110000','1111111','1111011','1110111','0011111','1001110','0111101','1001111','1000111'];
+let rotOverride=null,pulseAt=0,pcount=0,lastPv;
+function render(){const w=wired();
+ for(let i=0;i<20;i++)$('led'+i).classList.toggle('on',power&&netVal[find('L'+i)]===1);
+ for(let k=0;k<2;k++){let v=0,any=false;for(let b=0;b<4;b++){const id=`D${k}_${b}`;if(w.has(id))any=true;if(netVal[find(id)]===1)v|=1<<b}
+  const bits=(power&&any)?HEX[v]:'0000000';for(let i=0;i<7;i++)$(`s${k}_${i}`).classList.toggle('on',bits[i]==='1')}
+ $('pwt').textContent=power?'ON':'OFF';$('pw').classList.toggle('on',power);
+ const pv=power?netVal[find('PROBE')]:undefined;
+ if(pv!==lastPv){if(pv!==undefined&&lastPv!==undefined){pulseAt=performance.now();if(pv===1)pcount++}lastPv=pv}
+ $('ph').classList.toggle('on',pv===1);$('pl').classList.toggle('on',pv===0);$('pc').textContent=pcount;
+ $('clamp').classList.toggle('on',power&&clkv===1);
+ $('warn').textContent=warns.map(x=>'\u26a0 '+x).join('\n');
+ $('net').textContent=hlRoot===null?'':'Net: '+(netVal[hlRoot]===1?'HIGH':netVal[hlRoot]===0?'LOW':'floating')+' ('+Object.keys(jacks).filter(i=>find(i)===hlRoot).length+' jacks)'}
+// ---- logic analyser ----
+const LA=[],COL=['#ffd23f','#3ee27a','#4cc9f0','#ff7ab8'];
+function sample(){if(!power)return;LA.push([0,1,2,3].map(i=>{const x=netVal[find('CH'+i)];return x===undefined?2:x}));if(LA.length>185)LA.shift();drawLA()}
+function drawLA(){const c=cv.getContext&&cv.getContext('2d');if(!c)return;c.clearRect(0,0,370,88);
+ for(let ch=0;ch<4;ch++){const hi=ch*22+4,lo=ch*22+17;c.strokeStyle=COL[ch];c.lineWidth=1.5;c.beginPath();let py=null;
+  LA.forEach((s,i)=>{const y=s[ch]===1?hi:s[ch]===0?lo:(hi+lo)/2,x=i*2;if(py===null)c.moveTo(x,y);else{c.lineTo(x,py);c.lineTo(x,y)}py=y});
+  if(py!==null)c.lineTo(LA.length*2,py);c.globalAlpha=1;c.stroke()}}
+cv.onclick=()=>{LA.length=0;drawLA()};
+// ---- history / persistence ----
+const snap=()=>JSON.stringify({w:wires,ic:slots.map(s=>s.key||'')});
+function hist(){U.push(snap());if(U.length>200)U.shift();R=[]}
+function commit(){selW=-1;moveEnd=null;if(!traceMode)hlRoot=null;relabel();step();draw();save()}
+function applySnap(js){const o=JSON.parse(js);o.ic.forEach((k,s)=>{load(s,k,true);sels[s].value=k});wires=o.w;sel=null;rebuild();commit()}
+function undo(){if(sel||moveEnd!==null){sel=null;moveEnd=null;say('Half-started action cancelled.');draw();return}
+ if(!U.length){say('Nothing to undo.');return}R.push(snap());applySnap(U.pop());say('Undone.')}
+function redo(){if(!R.length){say('Nothing to redo.');return}U.push(snap());applySnap(R.pop());say('Redone.')}
+const KEY='trainer-kit-v4';let svT=0;
+const dump=()=>JSON.stringify({w:wires,ic:slots.map(s=>s.key||''),t:tog,f:+slider.value,sq:wireSeq});
+function save(){clearTimeout(svT);svT=setTimeout(()=>{try{localStorage.setItem(KEY,dump())}catch(e){}},250)}
+function restore(o){(o.ic||[]).forEach((k,s)=>{if(s<NS){const kk=DEFS[k]?k:'';load(s,kk,true);sels[s].value=kk}});
+ wires=(o.w||[]).filter(w=>jacks[w[0]]&&jacks[w[1]]&&!jacks[w[0]].classList.contains('dead')&&!jacks[w[1]].classList.contains('dead'));
+ wireSeq=o.sq||wires.length;if(o.t)tog=o.t.slice(0,20);tgs.forEach((t,i)=>t.classList.toggle('on',!!tog[i]));
+ if(o.f!=null){slider.value=o.f;slider.oninput()}sel=null;rebuild();commit()}
+const enc=()=>btoa(unescape(encodeURIComponent(dump())));
+function showDlg(h){dlg.innerHTML=h+'<div style="text-align:right;margin-top:8px"><button class="pbtn" id="dx">Close</button></div>';dlg.style.display='block';$('dx').onclick=()=>dlg.style.display='none'}
+$('helpb').onclick=()=>showDlg(`<b>How to use</b><br>\u2022 Switch POWER on. Load ICs from the dropdowns, then wire VCC and GND to every IC (pin numbers follow the real chip: left 1 to n/2 downwards, then n/2+1 beside it, rising on the right).<br>\u2022 Tap a jack, then another jack, to plug a wire. Any number of wires can share a jack. Tap a wire to select it: Delete, Recolour or Move an end. Undo / Redo cover wires and IC changes (not toggles or power).<br>\u2022 <b>Trace net</b> then tap any jack to light every jack joined to it and see its level. <b>Probe</b>: H / L lamps, plus a PULSE lamp that flashes on any change and counts rising edges. <b>Analyser</b>: wire CH1-CH4; the graph advances once per simulation event.<br>\u2022 Clock: Slow divides the speed by 10; Single-step stops the clock and the Step button then makes one edge at a time.<br>\u2022 Zoom with Zoom +/-, pinch or wheel; drag the empty board to pan. Rotate turns the board 90 degrees. Your circuit autosaves in this browser.<br><b>Unconnected inputs:</b> unwired IC inputs float HIGH, as TTL inputs really do. Unwired LEDs and display inputs read LOW (off), because they only show a level that something drives.<br><b>Warnings:</b> short circuit (VCC joined to GND cuts power), output clash (resolved LOW), IC with no power, unstable circuit (does not settle in 40 passes), and PRE/CLR released together on a 7476 (indeterminate on a real chip; the sim sets Q=1).`);
+$('savb').onclick=()=>{showDlg('<b>Save / Load / Share</b><br>Your circuit also autosaves in this browser. To move or share it, copy the code below and paste it elsewhere.<textarea id="code" aria-label="Circuit code"></textarea><div style="margin-top:6px;display:flex;gap:6px"><button class="pbtn" id="exp">Make code</button><button class="pbtn" id="cpy">Copy</button><button class="pbtn" id="imp">Load from box</button></div><div id="dmsg"></div>');
+ $('exp').onclick=()=>{$('code').value=enc();$('dmsg').textContent='Code created.'};
+ $('cpy').onclick=()=>{$('code').select();try{navigator.clipboard.writeText($('code').value);$('dmsg').textContent='Copied.'}catch(e){$('dmsg').textContent='Select the text and copy it manually.'}};
+ $('imp').onclick=()=>{try{const t=$('code').value.trim(),o=JSON.parse(t[0]=='{'?t:decodeURIComponent(escape(atob(t))));hist();restore(o);$('dmsg').textContent='Circuit loaded.'}catch(e){$('dmsg').textContent='That code could not be read.'}}};
+// ---- controls ----
+$('pw').onclick=()=>{power=!power;if(!power){slots.forEach(ic=>{if(ic.def){ic.st=ic.def.init();ic.last=[];ic.out={};ic.oj=''}});clkv=0;LA.length=0}step()};
+$('undo').onclick=undo;$('redo').onclick=redo;
+$('clr').onclick=()=>{if(!wires.length)return;hist();wires=[];sel=null;rebuild();say('All wires cleared (Undo brings them back).');commit()};
+$('trace').onclick=()=>{traceMode=!traceMode;$('trace').classList.toggle('on',traceMode);if(!traceMode)hlRoot=null;sel=null;say(traceMode?'Trace on: tap any jack to highlight its whole net.':'Trace off.');draw();render()};
+$('wdel').onclick=()=>{if(selW<0)return;hist();wires.splice(selW,1);rebuild();say('Wire deleted (Undo restores it).');commit()};
+$('wcol').onclick=()=>{if(selW<0)return;hist();wires[selW][2]=colorFor(wireSeq++);const k=selW;commit();selW=k;draw()};
+$('wma').onclick=()=>{moveEnd=0;say('Tap the jack to move end A to.')};$('wmb').onclick=()=>{moveEnd=1;say('Tap the jack to move end B to.')};
+$('zin').onclick=()=>{Z=Math.min(4,Z*1.25);layout()};$('zout').onclick=()=>{Z=Math.max(.5,Z/1.25);layout()};$('fit').onclick=()=>{Z=1;PX=PY=0;layout()};
+$('rotb').onclick=()=>{const a=$('app');rotOverride=!(rotOverride!==null?rotOverride:(a.clientHeight>a.clientWidth));layout()};
+const ck=$('click');
+ck.onpointerdown=()=>{clkp=1;step()};['pointerup','pointerleave','pointercancel'].forEach(ev=>ck.addEventListener(ev,()=>{if(clkp){clkp=0;step()}}));
+let phase=0,lastT=0;const slider=$('sl');
+const fHz=v=>0.2*Math.pow(100,(v-1)/99)*(slow?0.1:1);
+slider.oninput=()=>{const v=+slider.value;$('fr').textContent=single?'single-step':v?fHz(v).toFixed(slow?2:1)+' Hz':'stopped';save()};
+$('slow').onclick=()=>{slow=!slow;$('slow').classList.toggle('on',slow);slider.oninput()};
+$('ssm').onclick=()=>{single=!single;$('ssm').classList.toggle('on',single);slider.oninput()};
+$('stp').onclick=()=>{if(!power){say('Switch power on first.');return}clkv^=1;step()};
+function tick(t){if(!lastT)lastT=t;const v=+slider.value;
+ if(power&&v>0&&!single){phase+=(t-lastT)/1000*fHz(v);const nv=(phase%1)<0.5?1:0;if(nv!==clkv){clkv=nv;step()}}
+ $('pp').classList.toggle('on',performance.now()-pulseAt<350);lastT=t;requestAnimationFrame(tick)}
+requestAnimationFrame(tick);
+// ---- drawing ----
+function draw(){const svg=$('wires'),b=$('board');
+ svg.setAttribute('width',b.clientWidth);svg.setAttribute('height',b.clientHeight);svg.innerHTML='';
+ $('wt').style.display=selW>=0?'flex':'none';
+ Object.keys(jacks).forEach(id=>{const j=jacks[id];j.classList.toggle('sel',id===sel);j.classList.toggle('hl',hlRoot!==null&&find(id)===hlRoot);j.style.removeProperty('--rb')});
+ const by={};wires.forEach(w=>{[w[0],w[1]].forEach(id=>(by[id]=by[id]||[]).push(w[2]))});
+ for(const id in by){const cs=by[id],n=cs.length;jacks[id].style.setProperty('--rb',n==1?`linear-gradient(${cs[0]},${cs[0]})`:`conic-gradient(${cs.map((c,i)=>`${c} ${i*100/n}% ${(i+1)*100/n}%`).join(',')})`)}
+ const pt=id=>{const j=jacks[id];let x=0,y=0,e=j;while(e&&e!==b){x+=e.offsetLeft;y+=e.offsetTop;e=e.offsetParent}return[x+j.offsetWidth/2,y+j.offsetHeight/2]};
+ const NSV='http://www.w3.org/2000/svg',mkp=(d,st,sw,op,cls)=>{const p=document.createElementNS(NSV,'path');p.setAttribute('d',d);if(st){p.setAttribute('stroke',st);p.setAttribute('stroke-width',sw);p.setAttribute('opacity',op)}if(cls)p.setAttribute('class',cls);svg.appendChild(p);return p};
+ wires.forEach((w,i)=>{const[a,c]=pt(w[0]),[d,e]=pt(w[1]);
+  const dd=`M${a} ${c} Q${(a+d)/2} ${Math.max(c,e)+30+Math.abs(a-d)*.1} ${d} ${e}`,dim=hlRoot!==null&&find(w[0])!==hlRoot,on=i===selW;
+  mkp(dd,on?'#fff':'#000',on?12:8,on?.9:(dim?.1:.45));mkp(dd,w[2],on?7:5,dim?.25:.95);
+  mkp(dd,null,0,0,'wh').onclick=()=>{selW=i;moveEnd=null;hlRoot=find(w[0]);say('Wire selected. Use Delete, Recolour or Move. Tap empty board to deselect.');draw();render()}})}
+function layout(){const a=$('app'),b=$('board'),aw=a.clientWidth,ah=a.clientHeight;
+ const rot=rotOverride!==null?rotOverride:(ah>aw),W=rot?ah:aw,H=rot?aw:ah;
+ S=Math.min((W-8)/b.offsetWidth,(H-8)/b.offsetHeight);if(!isFinite(S)||S<=0)S=1;
+ b.style.transform=`translate(-50%,-50%) translate(${PX}px,${PY}px) rotate(${rot?90:0}deg) scale(${S*Z})`;draw()}
+{const sv=document.createElementNS('http://www.w3.org/2000/svg','svg');sv.id='wires';board.appendChild(sv)}
+// ---- zoom / pan / pinch ----
+{const app=$('app'),P=new Map(),inter='button,select,input,textarea,canvas,path,#dlg';let d0=1,z0=1;
+ const dist=()=>{const a=[...P.values()];return Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])||1};
+ app.addEventListener('pointerdown',e=>{P.set(e.pointerId,[e.clientX,e.clientY,!e.target.closest(inter)]);if(P.size==2){d0=dist();z0=Z}});
+ app.addEventListener('pointermove',e=>{const p=P.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];p[0]=e.clientX;p[1]=e.clientY;
+  if(P.size==2){Z=Math.max(.5,Math.min(4,z0*dist()/d0));layout()}else if(p[2]&&(dx||dy)){PX+=dx;PY+=dy;layout()}});
+ ['pointerup','pointercancel'].forEach(ev=>app.addEventListener(ev,e=>P.delete(e.pointerId)));
+ app.addEventListener('wheel',e=>{e.preventDefault();Z=Math.max(.5,Math.min(4,Z*(e.deltaY<0?1.1:1/1.1)));layout()},{passive:false});
+ board.addEventListener('click',e=>{if(e.target.closest(inter+',.jack,.tg,.rocker'))return;selW=-1;moveEnd=null;if(!traceMode)hlRoot=null;draw();render()});
+ addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('textarea'))return;if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();undo()}else if((e.ctrlKey||e.metaKey)&&(e.key==='y'||e.key==='Z')){e.preventDefault();redo()}else if((e.key==='Delete'||e.key==='Backspace')&&selW>=0)$('wdel').click()})}
+addEventListener('resize',layout);addEventListener('orientationchange',layout);addEventListener('load',layout);
+try{const sv=localStorage.getItem(KEY);if(sv)restore(JSON.parse(sv))}catch(e){}
+rebuild();relabel();layout();step();
+</script></body></html>
