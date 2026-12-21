@@ -58,7 +58,7 @@ input[type=range]{width:100%;position:relative;z-index:6}
 <script>
 const el=(t,c,p,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;if(p)p.appendChild(e);return e};
 const $=id=>document.getElementById(id);
-let power=false,wires=[],sel=null,tog=Array(20).fill(0),clkv=0,clkp=0,netVal={},par={},S=1,Z=1,PX=0,PY=0,fitLock=0;
+let power=false,wires=[],sel=null,tog=Array(20).fill(0),clkv=0,clkp=0,netVal={},par={},S=1,Z=1,PX=0,PY=0;
 let selW=-1,moveEnd=null,traceMode=false,hlRoot=null,wireSeq=0,U=[],R=[],single=false,slow=false;
 const jacks={},vccIds=[],gndIds=[],sels=[],tgs=[];
 const colorFor=n=>`hsl(${Math.round((n*137.508)%360)},78%,${n%2?58:50}%)`;
@@ -274,10 +274,10 @@ function restore(o){(o.ic||[]).forEach((k,s)=>{if(s<NS){const kk=DEFS[k]?k:'';lo
  if(o.f!=null){slider.value=o.f;slider.oninput()}sel=null;rebuild();commit()}
 const enc=()=>btoa(unescape(encodeURIComponent(dump())));
 function showDlg(h){dlg.innerHTML=h+'<div style="text-align:right;margin-top:8px"><button class="pbtn" id="dx">Close</button></div>';dlg.style.display='block';$('dx').onclick=()=>dlg.style.display='none'}
-$('helpb').onclick=()=>showDlg(`<b>How to use</b><br>\u2022 Switch POWER on. Load ICs from the dropdowns, then wire VCC and GND to every IC (pin numbers follow the real chip: left 1 to n/2 downwards, then n/2+1 beside it, rising on the right).<br>\u2022 Tap a jack, then another jack, to plug a wire. Any number of wires can share a jack. Tap a wire to select it: Delete, Recolour or Move an end. Undo / Redo cover wires and IC changes (not toggles or power).<br>\u2022 <b>Trace net</b> then tap any jack to light every jack joined to it and see its level. <b>Probe</b>: H / L lamps, plus a PULSE lamp that flashes on any change and counts rising edges. <b>Analyser</b>: wire CH1-CH4; the graph advances once per simulation event.<br>\u2022 Clock: Slow divides the speed by 10; Single-step stops the clock and the Step button then makes one edge at a time.<br>\u2022 Zoom with Zoom +/-, pinch or wheel; the kit is fixed in place and cannot be dragged or scrolled. Rotate turns the board 90 degrees. Your circuit autosaves in this browser.<br><b>Unconnected inputs:</b> unwired IC inputs float HIGH, as TTL inputs really do. Unwired LEDs and display inputs read LOW (off), because they only show a level that something drives.<br><b>Warnings:</b> short circuit (VCC joined to GND cuts power), output clash (resolved LOW), IC with no power, unstable circuit (does not settle in 40 passes), and PRE/CLR released together on a 7476 (indeterminate on a real chip; the sim sets Q=1).`);
+$('helpb').onclick=()=>showDlg(`<b>How to use</b><br>\u2022 Switch POWER on. Load ICs from the dropdowns, then wire VCC and GND to every IC (pin numbers follow the real chip: left 1 to n/2 downwards, then n/2+1 beside it, rising on the right).<br>\u2022 Tap a jack, then another jack, to plug in a wire. Any number of wires can share a jack. Tap a wire to select it: Delete, Recolour or Move an end. Undo / Redo cover wires and IC changes (not toggles or power).<br>\u2022 <b>Trace net</b> then tap any jack to light every jack joined to it and see its level. <b>Probe</b>: H / L lamps, plus a PULSE lamp that flashes on any change and counts rising edges. <b>Analyser</b>: wire CH1-CH4; the graph advances once per simulation event.<br>\u2022 Clock: Slow divides the speed by 10; Single-step stops the clock and the Step button then makes one edge at a time.<br>\u2022 Zoom with Zoom +/-, pinch or wheel (0.5x to 4x); drag the board to pan while keeping it within the screen. Rotate turns the board 90 degrees. Your circuit autosaves in this browser.<br><b>Unconnected inputs:</b> unwired IC inputs float HIGH, as TTL inputs really do. Unwired LEDs and display inputs read LOW (off), because they only show a level that something drives.<br><b>Warnings:</b> short circuit (VCC joined to GND cuts power), output clash (resolved LOW), IC with no power, unstable circuit (does not settle in 40 passes), and PRE/CLR released together on a 7476 (indeterminate on a real chip; the sim sets Q=1).`);
 $('savb').onclick=()=>{showDlg('<b>Save / Load / Share</b><br>Your circuit also autosaves in this browser. To move or share it, copy the code below and paste it elsewhere.<textarea id="code" aria-label="Circuit code"></textarea><div style="margin-top:6px;display:flex;gap:6px"><button class="pbtn" id="exp">Make code</button><button class="pbtn" id="cpy">Copy</button><button class="pbtn" id="imp">Load from box</button></div><div id="dmsg"></div>');
  $('exp').onclick=()=>{$('code').value=enc();$('dmsg').textContent='Code created.'};
- $('cpy').onclick=()=>{$('code').select();try{navigator.clipboard.writeText($('code').value);$('dmsg').textContent='Copied.'}catch(e){$('dmsg').textContent='Select the text and copy it manually.'}};
+ $('cpy').onclick=async()=>{$('code').select();try{await navigator.clipboard.writeText($('code').value);$('dmsg').textContent='Copied.'}catch(e){$('dmsg').textContent='Select the text and copy it manually.'}};
  $('imp').onclick=()=>{try{const t=$('code').value.trim(),o=JSON.parse(t[0]=='{'?t:decodeURIComponent(escape(atob(t))));hist();restore(o);$('dmsg').textContent='Circuit loaded.'}catch(e){$('dmsg').textContent='That code could not be read.'}}};
 // ---- controls ----
 $('pw').onclick=()=>{power=!power;if(!power){slots.forEach(ic=>{if(ic.def){ic.st=ic.def.init();ic.last=[];ic.out={};ic.oj=''}});clkv=0;LA.length=0}step()};
@@ -287,8 +287,9 @@ $('trace').onclick=()=>{traceMode=!traceMode;$('trace').classList.toggle('on',tr
 $('wdel').onclick=()=>{if(selW<0)return;hist();wires.splice(selW,1);rebuild();say('Wire deleted (Undo restores it).');commit()};
 $('wcol').onclick=()=>{if(selW<0)return;hist();wires[selW][2]=colorFor(wireSeq++);const k=selW;commit();selW=k;draw()};
 $('wma').onclick=()=>{moveEnd=0;say('Tap the jack to move end A to.')};$('wmb').onclick=()=>{moveEnd=1;say('Tap the jack to move end B to.')};
-function zoomTo(next){const now=Date.now(),old=Z;if(now<fitLock){Z=1;layout();return}next=Math.max(.5,Math.min(4,next));if((old<1&&next>=.92)||(old>1&&next<=1.08)||(Math.abs(next-1)<.025)){next=1;fitLock=now+350}Z=next;layout()}
-$('zin').onclick=()=>zoomTo(Z*1.12);$('zout').onclick=()=>zoomTo(Z/1.12);$('fit').onclick=()=>{Z=1;fitLock=Date.now()+350;PX=PY=0;layout()};
+const MIN_ZOOM=.5,MAX_ZOOM=4;
+function zoomTo(next){const old=Z;next=Math.max(MIN_ZOOM,Math.min(MAX_ZOOM,next));if((old<1&&next>=.92)||(old>1&&next<=1.08)||(Math.abs(next-1)<.025))next=1;Z=next;layout()}
+$('zin').onclick=()=>zoomTo(Z*1.12);$('zout').onclick=()=>zoomTo(Z/1.12);$('fit').onclick=()=>{Z=1;PX=PY=0;layout()};
 $('rotb').onclick=()=>{const a=$('app');rotOverride=!(rotOverride!==null?rotOverride:(a.clientHeight>a.clientWidth));layout()};
 const ck=$('click');
 ck.onpointerdown=()=>{clkp=1;step()};['pointerup','pointerleave','pointercancel'].forEach(ev=>ck.addEventListener(ev,()=>{if(clkp){clkp=0;step()}}));
@@ -318,19 +319,21 @@ function draw(){const svg=$('wires'),b=$('board');
 function layout(){const a=$('app'),b=$('board'),aw=a.clientWidth,ah=a.clientHeight;
  const rot=rotOverride!==null?rotOverride:(ah>aw),W=rot?ah:aw,H=rot?aw:ah;
  S=Math.min((W-8)/b.offsetWidth,(H-8)/b.offsetHeight);if(!isFinite(S)||S<=0)S=1;
- // hard clamp: drag-panning is disabled, and these limits guarantee the kit can never leave the screen
+ // Clamp panning so the board stays on-screen when small and covers the viewport when zoomed in.
  const k=S*Z,hw=(rot?b.offsetHeight:b.offsetWidth)*k/2,hh=(rot?b.offsetWidth:b.offsetHeight)*k/2;
  const mx=Math.abs(hw-aw/2),my=Math.abs(hh-ah/2);
  PX=PX<-mx?-mx:PX>mx?mx:PX;PY=PY<-my?-my:PY>my?my:PY;
  b.style.transform=`translate(-50%,-50%) translate(${PX}px,${PY}px) rotate(${rot?90:0}deg) scale(${k})`;draw()}
 {const sv=document.createElementNS('http://www.w3.org/2000/svg','svg');sv.id='wires';board.appendChild(sv)}
-// ---- zoom / pinch (drag-pan disabled: view is fixed) ----
-{const app=$('app'),P=new Map(),inter='button,select,input,textarea,canvas,path,#dlg';let d0=1,z0=1;
+// ---- zoom / pinch / drag-pan ----
+{const app=$('app'),P=new Map(),inter='button,a,select,input,textarea,canvas,path,#dlg';let d0=1,z0=1,pan=null;
  const dist=()=>{const a=[...P.values()];return Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])||1};
- app.addEventListener('pointerdown',e=>{P.set(e.pointerId,[e.clientX,e.clientY]);if(P.size==2){d0=dist();z0=Z}});
+ app.addEventListener('pointerdown',e=>{P.set(e.pointerId,[e.clientX,e.clientY]);if(P.size==1){pan=e.target instanceof Element&&!e.target.closest(inter)?{id:e.pointerId,x:e.clientX,y:e.clientY,px:PX,py:PY,moved:false}:null}else if(P.size==2){pan=null;d0=dist();z0=Z}});
  app.addEventListener('pointermove',e=>{const p=P.get(e.pointerId);if(!p)return;p[0]=e.clientX;p[1]=e.clientY;
-  if(P.size==2){zoomTo(z0*Math.pow(dist()/d0,.65))}});
- ['pointerup','pointercancel'].forEach(ev=>app.addEventListener(ev,e=>P.delete(e.pointerId)));
+  if(P.size==2)zoomTo(z0*Math.pow(dist()/d0,.65));
+  else if(P.size==1&&pan&&pan.id===e.pointerId){const dx=e.clientX-pan.x,dy=e.clientY-pan.y;if(!pan.moved&&Math.hypot(dx,dy)<4)return;
+   if(!pan.moved){pan.moved=true;app.setPointerCapture(e.pointerId)}PX=pan.px+dx;PY=pan.py+dy;layout()}});
+ ['pointerup','pointercancel'].forEach(ev=>app.addEventListener(ev,e=>{P.delete(e.pointerId);if(pan&&pan.id===e.pointerId)pan=null}));
  app.addEventListener('wheel',e=>{e.preventDefault();zoomTo(Z*(e.deltaY<0?1.035:1/1.035))},{passive:false});
  board.addEventListener('click',e=>{if(e.target.closest(inter+',.jack,.tg,.rocker'))return;selW=-1;moveEnd=null;if(!traceMode)hlRoot=null;draw();render()});
  addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('textarea'))return;if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();undo()}else if((e.ctrlKey||e.metaKey)&&(e.key==='y'||e.key==='Z')){e.preventDefault();redo()}else if((e.key==='Delete'||e.key==='Backspace')&&selW>=0)$('wdel').click()})}
