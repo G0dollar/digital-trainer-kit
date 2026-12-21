@@ -50,7 +50,7 @@ Pin numbers on the board follow the real chip. For a 14-pin IC the left side run
 - **Select a wire:** tap it. Then use **Delete**, **Recolour** or **Move end A/B**.
 - **Trace net:** turn it on and tap any jack to highlight everything electrically connected to it, with its level (HIGH, LOW or floating).
 - **Undo / Redo:** covers wires and IC changes. Toggles and power are not in the history. Undo also cancels a half-started wire. Keyboard: `Ctrl+Z`, `Ctrl+Y`, `Delete`.
-- **View:** Zoom +/−, Fit, pinch, mouse wheel, drag the empty board to pan, **Rotate** to turn the board 90°. In a portrait window the board rotates automatically so it fills the screen.
+- **View:** Zoom +/−, Fit, pinch, mouse wheel, **Rotate** to turn the board 90°. The view is fixed — the kit cannot be dragged or scrolled off screen. In a portrait window the board rotates automatically so it fills the screen.
 - **Save / Load:** the circuit autosaves in the browser (`localStorage`). **Save / Load** produces a text code you can copy to move or share a circuit.
 - **Help:** in-app panel with the same information.
 

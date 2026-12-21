@@ -1,10 +1,12 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Digital IC Trainer Kit</title>
-<meta name="claude:search" content="A full-screen landscape digital IC trainer kit simulator styled like a green PCB lab trainer. Five ZIF sockets for 74LS gates, multiplexers, decoders, priority encoder, JK flip-flops and a decade counter, with real pin numbering. 20 toggles, 20 LEDs, two 7-segment displays, variable clock with slow and single-step, pulser, pulse-detecting logic probe, 4-channel logic analyser, net tracing, short-circuit warnings, undo/redo, zoom and pan, autosave and export/import.">
+<meta name="claude:search" content="A full-screen landscape digital IC trainer kit simulator styled like a green PCB lab trainer. Five ZIF sockets for 74LS gates, multiplexers, decoders, priority encoder, JK flip-flops and a decade counter, with real pin numbering. 20 toggles, 20 LEDs, two 7-segment displays, variable clock with slow and single-step, pulser, pulse-detecting logic probe, 4-channel logic analyser, net tracing, short-circuit warnings, undo/redo, zoom, a fixed non-scrollable view, autosave and export/import.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
-*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#d9b57c}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#d9b57c}
 #app{position:fixed;inset:0;overflow:hidden;background:#d9b57c;touch-action:none}
+#app::after{content:"";position:absolute;inset:0;z-index:40;pointer-events:none;box-shadow:inset 0 0 0 8px #5b3f22,inset 0 0 0 11px #c79f63,inset 0 0 26px 3px #00000059}
+a.pbtn{text-decoration:none;display:inline-block}
 #board{position:absolute;left:50%;top:50%;width:1170px;transform-origin:50% 50%;display:flex;flex-direction:column;gap:8px;background:#1b6b3c linear-gradient(135deg,#1f7843,#175c34);border:10px solid #c79f63;border-radius:12px;padding:10px;color:#f2f6ea;font-family:system-ui,sans-serif;font-size:13px;box-shadow:0 4px 18px #0007}
 #wires{position:absolute;left:0;top:0;z-index:5;pointer-events:none}
 #wires path{fill:none;stroke-linecap:round;pointer-events:none}
@@ -201,6 +203,7 @@ const rowD=el('div','top',board);
 const cd=sec(rowD,'');cd.style.flex='1';
 const bt=el('div','rowf',cd);bt.style.cssText='flex-wrap:wrap;gap:5px';
 [['undo','Undo'],['redo','Redo'],['clr','Clear wires'],['trace','Trace net'],['zout','Zoom -'],['zin','Zoom +'],['fit','Fit'],['rotb','Rotate'],['savb','Save / Load'],['helpb','Help']].forEach(([id,t])=>{el('button','pbtn',bt,t).id=id});
+const lix=el('a','pbtn',bt,'LinkedIn');lix.href='https://www.linkedin.com/in/samarth-jakate-6552b8312?utm_source=share_via&utm_content=profile&utm_medium=member_android';lix.target='_blank';lix.rel='noopener';lix.title='LinkedIn profile';
 const wt=el('div','rowf',cd);wt.id='wt';wt.style.cssText='display:flex;visibility:hidden;height:32px;flex-wrap:wrap;gap:5px;margin-top:6px;align-items:center';
 el('span','',wt,'Selected wire:');[['wdel','Delete'],['wcol','Recolour'],['wma','Move end A'],['wmb','Move end B']].forEach(([id,t])=>{el('button','pbtn',wt,t).id=id});
 const inf=sec(rowD,'');inf.style.width='420px';
@@ -271,7 +274,7 @@ function restore(o){(o.ic||[]).forEach((k,s)=>{if(s<NS){const kk=DEFS[k]?k:'';lo
  if(o.f!=null){slider.value=o.f;slider.oninput()}sel=null;rebuild();commit()}
 const enc=()=>btoa(unescape(encodeURIComponent(dump())));
 function showDlg(h){dlg.innerHTML=h+'<div style="text-align:right;margin-top:8px"><button class="pbtn" id="dx">Close</button></div>';dlg.style.display='block';$('dx').onclick=()=>dlg.style.display='none'}
-$('helpb').onclick=()=>showDlg(`<b>How to use</b><br>\u2022 Switch POWER on. Load ICs from the dropdowns, then wire VCC and GND to every IC (pin numbers follow the real chip: left 1 to n/2 downwards, then n/2+1 beside it, rising on the right).<br>\u2022 Tap a jack, then another jack, to plug a wire. Any number of wires can share a jack. Tap a wire to select it: Delete, Recolour or Move an end. Undo / Redo cover wires and IC changes (not toggles or power).<br>\u2022 <b>Trace net</b> then tap any jack to light every jack joined to it and see its level. <b>Probe</b>: H / L lamps, plus a PULSE lamp that flashes on any change and counts rising edges. <b>Analyser</b>: wire CH1-CH4; the graph advances once per simulation event.<br>\u2022 Clock: Slow divides the speed by 10; Single-step stops the clock and the Step button then makes one edge at a time.<br>\u2022 Zoom with Zoom +/-, pinch or wheel; drag the empty board to pan. Rotate turns the board 90 degrees. Your circuit autosaves in this browser.<br><b>Unconnected inputs:</b> unwired IC inputs float HIGH, as TTL inputs really do. Unwired LEDs and display inputs read LOW (off), because they only show a level that something drives.<br><b>Warnings:</b> short circuit (VCC joined to GND cuts power), output clash (resolved LOW), IC with no power, unstable circuit (does not settle in 40 passes), and PRE/CLR released together on a 7476 (indeterminate on a real chip; the sim sets Q=1).`);
+$('helpb').onclick=()=>showDlg(`<b>How to use</b><br>\u2022 Switch POWER on. Load ICs from the dropdowns, then wire VCC and GND to every IC (pin numbers follow the real chip: left 1 to n/2 downwards, then n/2+1 beside it, rising on the right).<br>\u2022 Tap a jack, then another jack, to plug a wire. Any number of wires can share a jack. Tap a wire to select it: Delete, Recolour or Move an end. Undo / Redo cover wires and IC changes (not toggles or power).<br>\u2022 <b>Trace net</b> then tap any jack to light every jack joined to it and see its level. <b>Probe</b>: H / L lamps, plus a PULSE lamp that flashes on any change and counts rising edges. <b>Analyser</b>: wire CH1-CH4; the graph advances once per simulation event.<br>\u2022 Clock: Slow divides the speed by 10; Single-step stops the clock and the Step button then makes one edge at a time.<br>\u2022 Zoom with Zoom +/-, pinch or wheel; the kit is fixed in place and cannot be dragged or scrolled. Rotate turns the board 90 degrees. Your circuit autosaves in this browser.<br><b>Unconnected inputs:</b> unwired IC inputs float HIGH, as TTL inputs really do. Unwired LEDs and display inputs read LOW (off), because they only show a level that something drives.<br><b>Warnings:</b> short circuit (VCC joined to GND cuts power), output clash (resolved LOW), IC with no power, unstable circuit (does not settle in 40 passes), and PRE/CLR released together on a 7476 (indeterminate on a real chip; the sim sets Q=1).`);
 $('savb').onclick=()=>{showDlg('<b>Save / Load / Share</b><br>Your circuit also autosaves in this browser. To move or share it, copy the code below and paste it elsewhere.<textarea id="code" aria-label="Circuit code"></textarea><div style="margin-top:6px;display:flex;gap:6px"><button class="pbtn" id="exp">Make code</button><button class="pbtn" id="cpy">Copy</button><button class="pbtn" id="imp">Load from box</button></div><div id="dmsg"></div>');
  $('exp').onclick=()=>{$('code').value=enc();$('dmsg').textContent='Code created.'};
  $('cpy').onclick=()=>{$('code').select();try{navigator.clipboard.writeText($('code').value);$('dmsg').textContent='Copied.'}catch(e){$('dmsg').textContent='Select the text and copy it manually.'}};
@@ -315,14 +318,18 @@ function draw(){const svg=$('wires'),b=$('board');
 function layout(){const a=$('app'),b=$('board'),aw=a.clientWidth,ah=a.clientHeight;
  const rot=rotOverride!==null?rotOverride:(ah>aw),W=rot?ah:aw,H=rot?aw:ah;
  S=Math.min((W-8)/b.offsetWidth,(H-8)/b.offsetHeight);if(!isFinite(S)||S<=0)S=1;
- b.style.transform=`translate(-50%,-50%) translate(${PX}px,${PY}px) rotate(${rot?90:0}deg) scale(${S*Z})`;draw()}
+ // hard clamp: drag-panning is disabled, and these limits guarantee the kit can never leave the screen
+ const k=S*Z,hw=(rot?b.offsetHeight:b.offsetWidth)*k/2,hh=(rot?b.offsetWidth:b.offsetHeight)*k/2;
+ const mx=Math.abs(hw-aw/2),my=Math.abs(hh-ah/2);
+ PX=PX<-mx?-mx:PX>mx?mx:PX;PY=PY<-my?-my:PY>my?my:PY;
+ b.style.transform=`translate(-50%,-50%) translate(${PX}px,${PY}px) rotate(${rot?90:0}deg) scale(${k})`;draw()}
 {const sv=document.createElementNS('http://www.w3.org/2000/svg','svg');sv.id='wires';board.appendChild(sv)}
-// ---- zoom / pan / pinch ----
+// ---- zoom / pinch (drag-pan disabled: view is fixed) ----
 {const app=$('app'),P=new Map(),inter='button,select,input,textarea,canvas,path,#dlg';let d0=1,z0=1;
  const dist=()=>{const a=[...P.values()];return Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1])||1};
- app.addEventListener('pointerdown',e=>{P.set(e.pointerId,[e.clientX,e.clientY,!e.target.closest(inter)]);if(P.size==2){d0=dist();z0=Z}});
- app.addEventListener('pointermove',e=>{const p=P.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];p[0]=e.clientX;p[1]=e.clientY;
-  if(P.size==2){zoomTo(z0*Math.pow(dist()/d0,.65))}else if(p[2]&&(dx||dy)){PX+=dx;PY+=dy;layout()}});
+ app.addEventListener('pointerdown',e=>{P.set(e.pointerId,[e.clientX,e.clientY]);if(P.size==2){d0=dist();z0=Z}});
+ app.addEventListener('pointermove',e=>{const p=P.get(e.pointerId);if(!p)return;p[0]=e.clientX;p[1]=e.clientY;
+  if(P.size==2){zoomTo(z0*Math.pow(dist()/d0,.65))}});
  ['pointerup','pointercancel'].forEach(ev=>app.addEventListener(ev,e=>P.delete(e.pointerId)));
  app.addEventListener('wheel',e=>{e.preventDefault();zoomTo(Z*(e.deltaY<0?1.035:1/1.035))},{passive:false});
  board.addEventListener('click',e=>{if(e.target.closest(inter+',.jack,.tg,.rocker'))return;selW=-1;moveEnd=null;if(!traceMode)hlRoot=null;draw();render()});
